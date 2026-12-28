@@ -5,7 +5,7 @@ struct SyncplayMacApp: App {
     @NSApplicationDelegateAdaptor(SessionDelegate.self) private var session
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup("InSync") {
             SessionWindow(bridge: session.bridge)
                 .frame(minWidth: 780, minHeight: 500)
         }

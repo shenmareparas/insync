@@ -124,7 +124,7 @@ final class SyncplayBridge {
                 self.isConnected = false
                 self.isReady = false
                 if self.shutdown == nil && finished.terminationStatus != 0 {
-                    self.messages.append(.init(text: "Syncplay stopped (exit code \(finished.terminationStatus)).", isMotd: false))
+                    self.messages.append(.init(text: "InSync stopped (exit code \(finished.terminationStatus)).", isMotd: false))
                 }
             }
         }
@@ -145,7 +145,7 @@ final class SyncplayBridge {
                 }
             }
         } catch {
-            self.messages.append(SyncplayMessageItem(text: "Failed to start Syncplay core: \(error.localizedDescription)", isMotd: false))
+            self.messages.append(SyncplayMessageItem(text: "Failed to start InSync core: \(error.localizedDescription)", isMotd: false))
         }
     }
 

@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:models="using:SyncplayWin.Core.Models"
-    Title="Syncplay">
+    Title="InSync">
 
     <Window.SystemBackdrop>
         <MicaBackdrop Kind="Base" />
@@ -24,7 +24,7 @@
         <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0,140,0" VerticalAlignment="Stretch">
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Image Source="ms-appx:///Assets/SyncplayLogo.png" Width="18" Height="18" />
-                <TextBlock Text="Syncplay" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Text="InSync" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 <TextBlock Text="·" Opacity="0.5" VerticalAlignment="Center" />
                 <TextBlock x:Name="TitleBarRoomText"
                            Text="{x:Bind ViewModel.RoomName, Mode=OneWay}"

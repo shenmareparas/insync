@@ -1,9 +1,9 @@
 <!-- markdownlint-disable MD033 MD041 -->
 <p align="center">
-  <img src="syncplay/resources/hicolor/256x256/apps/syncplay.png" width="112" height="112" alt="Syncplay logo">
+  <img src="syncplay/resources/hicolor/256x256/apps/syncplay.png" width="112" height="112" alt="InSync logo">
 </p>
 
-<h1 align="center">Syncplay</h1>
+<h1 align="center">InSync</h1>
 
 <p align="center">
   Watch together in your favorite media player.<br>
@@ -11,17 +11,20 @@
 </p>
 
 <p align="center">
-  <a href="https://syncplay.pl/download/"><strong>Download Syncplay</strong></a> ·
-  <a href="https://syncplay.pl/guide/">User guide</a> ·
+  <sub>Unofficial fork based on <a href="https://syncplay.pl/">Syncplay</a> (Apache License 2.0). Not affiliated with or endorsed by the Syncplay project.</sub>
+</p>
+
+<p align="center">
   <a href="#quick-start">Quick start</a> ·
   <a href="#running-from-source">Build from source</a> ·
-  <a href="#testing">Testing</a>
+  <a href="#testing">Testing</a> ·
+  <a href="https://syncplay.pl/">Upstream Syncplay</a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png">
-    <img src="docs/screenshots/chat-light.png" width="900" alt="Syncplay on macOS showing room chat, participant readiness, and playback controls">
+    <img src="docs/screenshots/chat-light.png" width="900" alt="InSync on macOS showing room chat, participant readiness, and playback controls">
   </picture>
 </p>
 
@@ -29,11 +32,11 @@
 
 ## Quick start
 
-1. [Install Syncplay](https://syncplay.pl/download/) and a compatible player on each computer.
+1. Build or install InSync (or [upstream Syncplay](https://syncplay.pl/download/) for compatible clients) and a compatible player on each computer.
 2. Choose a display name. Have everyone join the same server and enter the same room name.
 3. Open the same video in each player. Mark yourself ready, then start playback.
 
-**Everyone needs access to the video.** Syncplay exchanges playback updates and room messages. It does not upload or distribute your media.
+**Everyone needs access to the video.** InSync exchanges playback updates and room messages. It does not upload or distribute your media.
 
 Use **mpv**, **IINA** (via `iina-cli`), **VLC**, **MPC-HC**, **MPC-BE**, or **mplayer2**. The Python client runs on macOS, Windows, and Linux. This repository also includes [SwiftUI](macos/SyncplayMac) and [WinUI 3](windows/SyncplayWin) clients.
 
@@ -98,7 +101,7 @@ Use the .NET 8 SDK on Windows 10 or 11. The example targets x64.
 dotnet build windows/SyncplayWin/src/SyncplayWin/SyncplayWin.csproj -c Debug -p:Platform=x64
 ```
 
-See [Packaging Syncplay](docs/packaging.md) for the portable Windows bundle and macOS app bundles.
+See [Packaging](docs/packaging.md) for the portable Windows bundle and macOS app bundles.
 
 ## Self-hosting
 
@@ -133,7 +136,7 @@ swift test --package-path macos/SyncplayMac
 dotnet test windows/SyncplayWin/tests/SyncplayWin.Tests/SyncplayWin.Tests.csproj
 ```
 
-The Mac lifecycle tests use a temporary stand-in for the core. For a live check, open an independent video before starting Syncplay. Close the last session window and verify that only the session video closes. Repeat with ⌘Q.
+The Mac lifecycle tests use a temporary stand-in for the core. For a live check, open an independent video before starting InSync. Close the last session window and verify that only the session video closes. Repeat with ⌘Q.
 
 ## Contributing
 
@@ -141,4 +144,13 @@ For a bug report, include your OS, client, player version, and steps to reproduc
 
 ## License
 
-This project, the Syncplay released binaries, and all files included in this repository (unless stated otherwise in the file header) are licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.html). See [LICENSE](LICENSE) for details and [third-party-notices.txt](syncplay/resources/third-party-notices.txt) for third-party attributions.
+InSync is an unofficial fork based on [Syncplay](https://syncplay.pl/). This repository and all files included in it (unless stated otherwise in the file header) are licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0.html). See [LICENSE](LICENSE) for details and [third-party-notices.txt](syncplay/resources/third-party-notices.txt) for third-party attributions.
+
+Notable modifications in this fork compared to upstream Syncplay:
+
+- UI-facing rebrand to **InSync** with custom app icons (`syncplay/resources/`, `windows/SyncplayWin/src/SyncplayWin/Assets/`).
+- Added native SwiftUI macOS frontend (`macos/SyncplayMac/`), native WinUI 3 Windows frontend (`windows/SyncplayWin/`), and stdio JSON bridge (`syncplay/ui/json_bridge.py`).
+- Added headless `pytest` test suite (`tests/`).
+- Removed upstream CI/packaging scripts (`.github/workflows/build.yml`, `buildPy2app.py`, `buildPy2exe.py`, `appdmg.py`, `ci/`).
+
+The "Syncplay" name and original logos are not licensed under Apache 2.0 (Section 6). This fork is not affiliated with or endorsed by the Syncplay project.

@@ -1,11 +1,12 @@
-# Syncplay Project Context
+# InSync Project Context
 
 ## Overview
 
-Syncplay (version `1.7.7`, milestone `Yoitsu`, release `120`) is a Python client/server application that synchronizes media playback position, play/pause state, playlists, and text chat across multiple instances of supported media players over the Internet. Syncplay is not a file-sharing service; each participant plays their own local media file or stream.
+InSync is an unofficial fork based on Syncplay (version `1.7.7`, milestone `Yoitsu`, release `120`). It is a Python client/server application with native SwiftUI (macOS) and WinUI 3 (Windows) frontends that synchronizes media playback position, play/pause state, playlists, and text chat across multiple instances of supported media players over the Internet. InSync is not a file-sharing service; each participant plays their own local media file or stream.
 
 - License: Apache License 2.0 (`LICENSE`), with third-party notices in `syncplay/resources/third-party-notices.txt`.
-- Website: `https://syncplay.pl/`
+- Upstream project: `https://syncplay.pl/` (not affiliated with or endorsed by Syncplay).
+- Branding: UI-facing names and icons use **InSync**; the internal `syncplay/` package and wire protocol stay compatible with upstream.
 
 ## Tech Stack & Dependencies
 
@@ -122,4 +123,7 @@ The app locates the checkout from the Swift source path and starts `.venv/bin/py
 - Maintain wire protocol backward compatibility using `meetsMinVersion` and server `featureList` flags.
 - When adding or modifying UI/log strings, update `syncplay/messages_en.py` and verify formatting placeholders and `getMissingStrings()`.
 - Formatting: Python is formatted with `ruff format` (excluding `syncplay/vendor/`), and C# (`windows/SyncplayWin/SyncplayWin.sln`) is formatted with `dotnet format`.
+- Never modify or reformat `LICENSE` or vendored third-party license files (such as `syncplay/vendor/python_mpv_jsonipc/LICENSE.md`).
+- Use **InSync** for user-facing titles and new artwork; do not reuse upstream Syncplay release tags for fork commits.
+- Note: Upstream CI and legacy packaging scripts (`.github/workflows/build.yml`, `buildPy2app.py`, `buildPy2exe.py`, `appdmg.py`, `ci/`) were removed in this fork.
 - Note: `.agents/` is tracked in this repository; `dist/` and `.venv/` remain untracked/ignored.
