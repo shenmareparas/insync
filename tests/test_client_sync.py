@@ -239,3 +239,23 @@ class TestUserlistAndPlaylist:
 
         assert pl.autoRemoveWatchedPlaylistItem("ep01.mkv", expectedIndex=0) is True
         assert pl._playlist == ["ep02.mkv"]
+
+
+def test_stop_drops_only_the_session_player_once(fake_ui, fake_player, monkeypatch):
+    client = _make_client(fake_ui, fake_player, monkeypatch)
+    other = _make_client(fake_ui, SimpleNamespace(drop=lambda: pytest.fail("unrelated player closed")), monkeypatch)
+    events = []
+    monkeypatch.setattr(fake_player, "drop", lambda: events.append("player"), raising=False)
+    monkeypatch.setattr(client.watched, "flushQueueOnShutdown", lambda: events.append("flush"))
+    monkeypatch.setattr(client.ui, "drop", lambda: events.append("ui"))
+    client.stop()
+    client.stop()
+    assert events == ["player", "flush", "ui"]
+    assert not client._running
+    assert other._running
+
+
+def test_stop_before_player_launch(fake_ui, monkeypatch):
+    client = _make_client(fake_ui, None, monkeypatch)
+    client.stop()
+    assert not client._running

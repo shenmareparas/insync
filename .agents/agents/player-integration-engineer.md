@@ -22,6 +22,8 @@ Own media player discovery, process lifecycle, IPC communication, OSD notificati
 
 ## Verification Checklist
 
+- For Mac shutdown, test closing one of two session windows, last-window close, ⌘Q, and immediate reopen. Keep IINA’s separate window and per-session IPC socket. Close only the controlled player through its backend. Verify independent playback with a real player when available.
+
 - Verify `PlayerFactory().getAvailablePlayerPaths()` and `isValidPlayerPath()` do not crash when players are absent.
 - Check `vlc.py` and `syncplay/resources/lua/intf/syncplay.lua` together whenever changing VLC socket commands.
 - Check `mpv.py` subclasses (`MpvnetPlayer`, `MementoPlayer`, `IinaPlayer`) for inherited method or argument conflicts.

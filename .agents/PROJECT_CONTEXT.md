@@ -4,7 +4,7 @@
 
 Syncplay (version `1.7.7`, milestone `Yoitsu`, release `120`) is a Python client/server application that synchronizes media playback position, play/pause state, playlists, and text chat across multiple instances of supported media players over the Internet. Syncplay is not a file-sharing service; each participant plays their own local media file or stream.
 
-- License: Apache License 2.0 (`LICENSE`), with third-party notices in `syncplay/resources/third-party-notices.txt` and an MIT header in `README.md`.
+- License: Apache License 2.0 (`LICENSE`), with third-party notices in `syncplay/resources/third-party-notices.txt`.
 - Website: `https://syncplay.pl/`
 
 ## Tech Stack & Dependencies
@@ -70,7 +70,6 @@ Syncplay (version `1.7.7`, milestone `Yoitsu`, release `120`) is a Python client
 - `syncplay/ui/GuiConfiguration.py`: `ConfigDialog` for host/port/username/room/player/privacy/watched settings, using SF Symbol sidebar icons and macOS-aligned footer buttons on macOS.
 - `syncplay/ui/gui.py`: `MainWindow` (with unified macOS toolbar and `Cmd+,` Settings action), `ConsoleInGUI`, `AboutDialog`, `CertificateDialog`, `UserlistItemDelegate`.
 - `syncplay/ui/json_bridge.py`: Headless stdio JSON-RPC UI bridge (`JsonBridgeUI`, enabled via `SYNCPLAY_JSON_BRIDGE=1`) for native frontends. Implements the full `UiManager` contract with UTF-8 pipe handling, `showUserList` dict serialization, `syncplay.players.getAvailablePlayers()` discovery (filtering `IinaPlayer` off macOS), `save_config`/`reconnect`, and `connection_state` events.
-- `macos/SyncplayMac/`: Native SwiftUI macOS frontend (`SyncplayMacApp`, `MainWindowView`, `SettingsView`, `AuxiliaryViews`, `SyncplayBridge`) built with SwiftPM (`swift build -c release`, `swift test`) and packaged into `dist/Syncplay.app`.
 - `windows/SyncplayWin/`: Native Windows 11 WinUI 3 frontend (.NET 8 + Windows App SDK `1.7.251107005`, `CommunityToolkit.Mvvm`, Mica backdrop, unpackaged with `EnableMsixTooling=true`). Split into:
   - `src/SyncplayWin.Core/` (`net8.0`): Models, `RepoPathResolver` (auto-detects bundled `core\syncplay-core.exe` or falls back to `syncplayClient.py`), `BridgeEventParser`, `SyncplayBridgeService` (forwards non-JSON stdout/stderr and supports `RestartAsync`), `MainViewModel`, `SettingsViewModel`.
   - `src/SyncplayWin/` (`net8.0-windows10.0.19041.0`): `App`, `MainWindow`, `ChatPage`, `PlaylistPage`, `RoomsPage`, `SettingsPage` (left-aligned `MaxWidth="480"` Pivot tabs with live `InfoBar` status updates), `StreamUrlDialog`, `SeekDialog`, `FilePickerHelper`.
@@ -82,10 +81,33 @@ Syncplay (version `1.7.7`, milestone `Yoitsu`, release `120`) is a Python client
 - `syncplay/messages.py` + `syncplay/messages_<locale>.py`: Translation dictionaries for `de`, `en`, `es`, `es_ES`, `eo`, `fi`, `fr`, `it`, `pt_PT`, `pt_BR`, `tr`, `ru`, `zh_CN`, `ko`, accessed via `getMessage()`. `getMissingStrings()` checks key parity against `messages_en.py`.
 - `syncplay/utils.py`: OS detection (`isWindows`, `isLinux`, `isMacOS`, `isBSD`, `isWindowsConsole`), runtime temp dirs (`getRuntimeDir`), filename/duration comparison, controlled room password helpers, and resource path resolution.
 
+## Native Mac client
+
+The Swift package targets macOS 26 and later. Build with Xcode 27. Paths below are relative to `macos/SyncplayMac/Sources/SyncplayMac/`.
+
+| File | Responsibility |
+| --- | --- |
+| `SyncplayMacApp.swift` | Shared session delegate, per-window identity, focused menu commands, and deferred app termination |
+| `MainWindowView.swift` | Two-column navigation, participants, room status, and unified toolbar |
+| `SessionViews.swift` | Chat draft and messages, playlist actions, and searchable rooms |
+| `AuxiliaryViews.swift` | Join Room and Open Stream URL sheets |
+| `SettingsView.swift` | Connection, Media Player, Playback & Sync, Chat, and Privacy preferences |
+| `SyncplayBridge.swift` | Main-actor state, Python process, UTF-8 event stream, and shutdown coordination |
+
+### Playback and window lifetime
+
+The app locates the checkout from the Swift source path and starts `.venv/bin/python syncplayClient.py --no-gui` with `SYNCPLAY_JSON_BRIDGE=1`. The local pipe carries newline-delimited JSON. Keep these events separate from the network protocol.
+
+- `connection_state` drives connection status. The core reports `playback_state` when the paused flag changes. The toolbar and Playback menu derive their next action from that flag.
+- All session windows share one bridge. Settings does not count as a session window. Closing the last session window or quitting sends one `disconnect` and closes stdin. A reopened window waits for cleanup.
+- Python dispatches `client.stop(False)` on the reactor. The client drops its player and flushes watched history. The Mac bridge waits up to five seconds before requesting termination of its own core process.
+- `SessionLifecycleTests.swift` launches a temporary shell stand-in. Python tests cover the command handler, client cleanup, and IINA arguments. Verify actual player ownership separately.
+
 ## Build, Packaging, Testing & CI
 
+- Run the [Mac setup and tests](../README.md#native-macos-client-swift) from the repository root. SwiftPM builds an executable. A local `build/Syncplay.app` still relies on the checkout and its virtual environment.
+
 - Linux/BSD install: `GNUmakefile` (`make install`, `install-client`, `install-server`, `SINGLE_USER=true` option; `Makefile` delegates to `gmake`).
-- macOS builds: `macos/SyncplayMac/` (`swift build --package-path macos/SyncplayMac -c release`), packaged into `dist/Syncplay.app`.
 - Windows native WinUI 3 builds: `windows/SyncplayWin/` (`dotnet publish windows/SyncplayWin/src/SyncplayWin/SyncplayWin.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -o dist/SyncplayWin-Portable`), paired with a PyInstaller `--onedir` frozen backend at `dist/SyncplayWin-Portable/core/syncplay-core.exe` (copy `syncplay/resources` into `core/_internal/resources/` so VLC's `syncplay.lua` resolves when frozen). Packaged as `dist/SyncplayWin-Portable-win-x64.zip`.
 - Automated Tests (`tests/`, `pytest.ini`, `requirements_dev.txt`, `windows/SyncplayWin/tests/`):
   - Headless `pytest` suite covering `utils.py`, `messages.py`, `watched.py`, `ConfigurationGetter.py`, `protocols.py` (Twisted `StringTransport`), `server.py`, `client.py`, `json_bridge.py`, and mocked `players/` backends.

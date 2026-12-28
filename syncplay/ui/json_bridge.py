@@ -64,6 +64,7 @@ class JsonBridgeUI(threading.Thread):
         self._stdout = stdout if stdout is not None else _ensure_utf8_stream(sys.stdout)
         self._write_lock = threading.Lock()
         self._syncplayClient = None
+        self._last_paused = None
         self._running = True
         self.uiMode = constants.GRAPHICAL_UI_MODE
 
@@ -166,6 +167,11 @@ class JsonBridgeUI(threading.Thread):
 
     def showDebugMessage(self, message):
         self._emit("debug", {"text": str(message)})
+
+    def updatePlaybackState(self, paused):
+        if paused is not None and self._last_paused != paused:
+            self._last_paused = bool(paused)
+            self._emit("playback_state", {"paused": self._last_paused})
 
     def updateRoomName(self, room=""):
         self._emit("room_updated", {"room": room})

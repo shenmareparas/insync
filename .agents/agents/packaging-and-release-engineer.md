@@ -25,6 +25,8 @@ Own cross-platform packaging, frozen application resource bundling, installation
 
 ## Verification Checklist
 
+- For native Swift builds, check `macos/SyncplayMac/Package.swift`, the minimum OS in `Info.plist`, and the executable with `xcrun vtool -show-build`. Verify the final signature with `codesign --verify --strict --verbose build/Syncplay.app`. Report the checkout and Python runtime dependency.
+
 - Check that all modified packaging scripts match the exact Python/Qt versions and file paths in `.github/workflows/build.yml`.
 - For Linux packaging changes, validate `GNUmakefile` targets (`install-client`, `install-server`, `uninstall-*`) and `ci/deb-*.sh` paths.
 - For macOS packaging changes, verify `ci/macos-deploy.sh` locale `.lproj` directories, `macos_app_arch_check.py`, and ad-hoc signing steps remain valid.

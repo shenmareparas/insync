@@ -1,103 +1,143 @@
-
 <!-- markdownlint-disable MD033 MD041 -->
 <p align="center">
-  <img src="syncplay/resources/syncplay.png" alt="Syncplay Logo" width="64" />
+  <img src="syncplay/resources/hicolor/256x256/apps/syncplay.png" width="112" height="112" alt="Syncplay logo">
 </p>
 
 <h1 align="center">Syncplay</h1>
 
 <p align="center">
-  Synchronize video playback across multiple instances of <strong>mpv</strong>, <strong>VLC</strong>, <strong>MPC-HC</strong>, <strong>MPC-BE</strong>, <strong>IINA</strong>, and <strong>mplayer2</strong> over the Internet.
+  Watch together in your favorite media player.<br>
+  When someone pauses, plays, or skips ahead, everyone in the room follows.
 </p>
 
 <p align="center">
-  <a href="https://syncplay.pl">Website</a> &middot;
-  <a href="https://syncplay.pl/download/">Download</a> &middot;
-  <a href="https://syncplay.pl/guide/">Documentation</a>
+  <a href="https://syncplay.pl/download/"><strong>Download Syncplay</strong></a> ·
+  <a href="https://syncplay.pl/guide/">User guide</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#running-from-source">Build from source</a> ·
+  <a href="#testing">Testing</a>
 </p>
-<!-- markdownlint-enable MD033 MD041 -->
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png">
+    <img src="docs/screenshots/chat-light.png" width="900" alt="Syncplay on macOS showing room chat, participant readiness, and playback controls">
+  </picture>
+</p>
 
-## Overview
+<p align="center"><sub>Native macOS client · Chat &amp; Activity · Sample room</sub></p>
 
-Syncplay synchronizes the playback position and play state of multiple media players so viewers can watch the same video together in real time. When someone pauses, unpauses, or seeks, the action is replicated across everyone connected to the same server and room.
+## Quick start
 
-> **Note:** Syncplay is not a file-sharing or video-streaming service. Each participant must have their own local copy of the media file.
+1. [Install Syncplay](https://syncplay.pl/download/) and a compatible player on each computer.
+2. Choose a display name. Have everyone join the same server and enter the same room name.
+3. Open the same video in each player. Mark yourself ready, then start playback.
 
-## Features
+**Everyone needs access to the video.** Syncplay exchanges playback updates and room messages. It does not upload or distribute your media.
 
-- **Real-time playback sync:** Pause, unpause, seek, and speed changes stay in sync across all participants in a room.
-- **Shared playlists:** Manage and advance through a shared queue of files.
-- **In-app chat & OSD:** Built-in room chat and on-screen notifications inside your media player.
-- **Self-hostable server:** Connect to public Syncplay servers or run your own (`syncplayServer.py`).
-- **Cross-platform:** Supports Windows, macOS, and Linux, including native frontends for macOS (`macos/SyncplayMac`, SwiftUI) and Windows 11 (`windows/SyncplayWin`, WinUI 3).
+Use **mpv**, **IINA** (via `iina-cli`), **VLC**, **MPC-HC**, **MPC-BE**, or **mplayer2**. The Python client runs on macOS, Windows, and Linux. This repository also includes [SwiftUI](macos/SyncplayMac) and [WinUI 3](windows/SyncplayWin) clients.
 
-## Supported Media Players
+## Inside a room
 
-- **mpv** (and **IINA** via `iina-cli`)
-- **VLC**
-- **MPC-HC** / **MPC-BE**
-- **mplayer2**
+| Shared playlist | Settings |
+| :---: | :---: |
+| [![Shared playlist with the current video highlighted](docs/screenshots/playlist.png)](docs/screenshots/playlist.png) | [![Mac settings with profile and server controls](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
 
-## Running from Source
+- **Playback sync** keeps players aligned and corrects drift as you watch.
+- **Readiness and chat** let you check who is ready and coordinate breaks without leaving the room.
+- **Shared playlists** let everyone follow the same queue. Each viewer still needs access to each item.
+- **Server choice** lets you use a public server or [host your own](#self-hosting).
 
-### Python Client & Server
+The screenshots show the native Mac client with sample data. Other clients use their own platform controls.
 
-Syncplay requires Python 3.9+ and dependencies listed in `requirements.txt` and `requirements_gui.txt`.
+## Running from source
+
+Run commands from the repository root. Use [uv](https://docs.astral.sh/uv/) to create a Python environment. Skip `uv venv` if you already have a project `.venv`.
 
 ```bash
-# Install dependencies with uv
-uv sync
+uv venv
+uv pip install -r requirements.txt -r requirements_gui.txt
+```
 
-# Run the GUI client
+### Python desktop client
+
+```bash
 uv run python syncplayClient.py
-
-# Run the server
-uv run python syncplayServer.py
 ```
 
 ### Native macOS Client (Swift)
 
-A native SwiftUI macOS client is available in `macos/SyncplayMac` (requires macOS 15+ and Swift 6.0+):
+Use **macOS 26 or later** and Xcode 27 for the macOS 27 SDK. The app starts the Python core using this checkout’s `.venv/bin/python`. Keep the checkout and environment available after building.
 
 ```bash
 swift build --package-path macos/SyncplayMac -c release
+swift run --package-path macos/SyncplayMac -c release SyncplayMac
 ```
 
-### Native Windows 11 Client (WinUI 3)
+The toolbar’s Play/Pause button follows the player’s reported state. All session windows share one player. Closing the last session window or pressing ⌘Q asks the core to disconnect and close its player.
 
-A native Windows 11 WinUI 3 client is available in `windows/SyncplayWin` (requires .NET 8 SDK and Windows 10/11 x64/ARM64):
+<details>
+<summary>Mac keyboard shortcuts</summary>
+
+| Action | Shortcut |
+| --- | --- |
+| Chat, shared playlist, rooms | ⌘1, ⌘2, ⌘3 |
+| Open media or stream URL | ⌘O, ⌘U |
+| Join a room or toggle readiness | ⌘J, ⌘R |
+| Play or pause | ⌥⌘P |
+| Add media to the playlist | ⇧⌘O |
+| Settings | ⌘, |
+
+</details>
+
+### Native Windows client (WinUI 3)
+
+Use the .NET 8 SDK on Windows 10 or 11. The example targets x64.
 
 ```powershell
-# Run core unit tests
-dotnet test windows/SyncplayWin/tests/SyncplayWin.Tests/SyncplayWin.Tests.csproj
-
-# Build the WinUI 3 app
 dotnet build windows/SyncplayWin/src/SyncplayWin/SyncplayWin.csproj -c Debug -p:Platform=x64
 ```
 
-## Building Portable Bundle (Windows)
+See [Packaging Syncplay](docs/packaging.md) for the portable Windows bundle and macOS app bundles.
 
-Publish a self-contained unpackaged WinUI 3 folder and bundle a frozen Syncplay core (`syncplay-core.exe`) built with PyInstaller:
+## Self-hosting
 
-```powershell
-# Publish self-contained WinUI 3 app
-dotnet publish windows/SyncplayWin/src/SyncplayWin/SyncplayWin.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -o dist/SyncplayWin-Portable
+For a server-only installation, create a virtual environment and install `requirements.txt`. The server does not need a desktop player.
 
-# Freeze Python backend into core/syncplay-core.exe (copy syncplay/resources to core/_internal/resources for VLC Lua support)
-.\.venv\Scripts\pyinstaller.exe --noconfirm --onedir --console --name syncplay-core --distpath dist/SyncplayWin-Portable/core syncplayClient.py
+```bash
+uv pip install -r requirements.txt
+uv run python syncplayServer.py --help
+uv run python syncplayServer.py
 ```
 
-## Building `.app` Bundles (macOS)
+Share the server address and room name with your group. See the [server manual](docs/syncplay-server.1) for configuration options.
 
-- **Python / Qt bundle (`py2app`):**
+## Testing
 
-  ```bash
-  uv run --with setuptools --with py2app python buildPy2app.py py2app
-  ```
+Run the Python suite after installing the development dependencies.
 
-- **Swift bundle:** Build `SyncplayMac` in release mode and package `macos/SyncplayMac/.build/release/SyncplayMac` into `dist/Syncplay.app`.
+```bash
+uv pip install -r requirements_dev.txt
+uv run python -m pytest -q
+```
+
+Run the relevant native suite on its target platform.
+
+```bash
+# macOS
+swift test --package-path macos/SyncplayMac
+```
+
+```powershell
+# Windows
+dotnet test windows/SyncplayWin/tests/SyncplayWin.Tests/SyncplayWin.Tests.csproj
+```
+
+The Mac lifecycle tests use a temporary stand-in for the core. For a live check, open an independent video before starting Syncplay. Close the last session window and verify that only the session video closes. Repeat with ⌘Q.
+
+## Contributing
+
+For a bug report, include your OS, client, player version, and steps to reproduce the issue. For a pull request, describe the behavior change, list the tests you ran, and include screenshots for visible changes. Remove private room names and file paths from logs and screenshots.
 
 ## License
 

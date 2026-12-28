@@ -15,6 +15,13 @@ struct SyncplayMessageItem: Identifiable {
     let id = UUID()
     let text: String
     let isMotd: Bool
+
+    // The core formats chat as "<username> message". Leave activity lines intact.
+    var chat: (author: String, body: String)? {
+        guard !isMotd, text.hasPrefix("<"), let end = text.range(of: "> "),
+              end.lowerBound > text.index(after: text.startIndex) else { return nil }
+        return (String(text[..<end.lowerBound].dropFirst()), String(text[end.upperBound...]))
+    }
 }
 
 struct DiscoveredPlayer: Identifiable, Codable, Hashable {
@@ -32,7 +39,12 @@ final class SyncplayBridge {
     var playlist: [String] = []
     var currentPlaylistItem: String?
     var messages: [SyncplayMessageItem] = []
-    var isConnected: Bool = false
+    var isConnected = false {
+        didSet { if !isConnected { isPaused = true } }
+    }
+    private(set) var isPaused = true
+    var playbackTitle: String { isPaused ? "Play" : "Pause" }
+    var playbackSymbol: String { isPaused ? "play.fill" : "pause.fill" }
     var discoveredPlayers: [DiscoveredPlayer] = []
     var publicServers: [String] = [
         "syncplay.pl:8995",
@@ -54,7 +66,42 @@ final class SyncplayBridge {
         users.filter { $0.room == roomName || $0.room.isEmpty }
     }
 
-    func start(repoRoot: String) {
+    static var repositoryRoot: String {
+        // The development bundle uses the Python environment from the checkout that built it.
+        var directory = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while directory.path != "/" && !directory.path.isEmpty {
+            if FileManager.default.fileExists(atPath: directory.appendingPathComponent("syncplayClient.py").path) {
+                return directory.path
+            }
+            directory.deleteLastPathComponent()
+        }
+        return URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
+    }
+
+    private let repoRoot: String
+
+    init(repoRoot: String = SyncplayBridge.repositoryRoot) {
+        self.repoRoot = repoRoot
+    }
+
+    private var windows: Set<UUID> = []
+    private var shutdown: Task<Void, Never>?
+
+    func openWindow(_ id: UUID) {
+        guard windows.insert(id).inserted else { return }
+        Task {
+            await shutdown?.value
+            guard windows.contains(id) else { return }
+            start()
+        }
+    }
+
+    func closeWindow(_ id: UUID) {
+        guard windows.remove(id) != nil, windows.isEmpty else { return }
+        stop()
+    }
+
+    private func start() {
         guard process == nil else { return }
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "\(repoRoot)/.venv/bin/python")
@@ -69,32 +116,61 @@ final class SyncplayBridge {
         proc.standardInput = inPipe
         proc.standardOutput = outPipe
 
-        outPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            guard !data.isEmpty, let text = String(data: data, encoding: .utf8) else { return }
-            for line in text.split(separator: "\n") {
-                Task { @MainActor in
-                    self?.handleEventLine(String(line))
+        proc.terminationHandler = { [weak self] finished in
+            Task { @MainActor in
+                guard let self, self.process === finished else { return }
+                self.process = nil
+                self.stdinPipe = nil
+                self.isConnected = false
+                self.isReady = false
+                if self.shutdown == nil && finished.terminationStatus != 0 {
+                    self.messages.append(.init(text: "Syncplay stopped (exit code \(finished.terminationStatus)).", isMotd: false))
                 }
             }
         }
-
         do {
             try proc.run()
             self.process = proc
             self.stdinPipe = inPipe
-            self.isConnected = true
+            // A pipe read can split a JSON event, including in the middle of a UTF-8 character.
+            Task { @MainActor [weak self] in
+                do {
+                    for try await line in outPipe.fileHandleForReading.bytes.lines {
+                        guard let self, self.process === proc else { return }
+                        if self.shutdown == nil { self.handleEventLine(line) }
+                    }
+                } catch {
+                    guard let self, self.process === proc else { return }
+                    self.messages.append(.init(text: error.localizedDescription, isMotd: false))
+                }
+            }
         } catch {
             self.messages.append(SyncplayMessageItem(text: "Failed to start Syncplay core: \(error.localizedDescription)", isMotd: false))
         }
     }
 
-    func stop() {
+    // Window close and application termination may request the same shutdown.
+    @discardableResult
+    func stop() -> Task<Void, Never>? {
+        if let shutdown { return shutdown }
+        guard let core = process else { return nil }
         sendCommand(action: "disconnect", payload: [:])
-        process?.terminate()
-        process = nil
+        try? stdinPipe?.fileHandleForWriting.close()
         stdinPipe = nil
         isConnected = false
+        isReady = false
+        let task = Task { @MainActor in
+            // Let client.stop() close its own player and flush pending updates.
+            let deadline = ContinuousClock.now + .seconds(5)
+            while core.isRunning && ContinuousClock.now < deadline {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            if core.isRunning { core.terminate() }
+            if process === core { process = nil }
+            shutdown = nil
+        }
+        shutdown = task
+        return task
     }
 
     func sendChat(_ text: String) {
@@ -118,10 +194,10 @@ final class SyncplayBridge {
         sendCommand(action: "open_url", payload: ["url": url])
     }
 
-    func play() { sendCommand(action: "play", payload: [:]) }
-    func pause() { sendCommand(action: "pause", payload: [:]) }
-    func seek(seconds: Double) { sendCommand(action: "seek", payload: ["seconds": seconds]) }
-    func undoSeek() { sendCommand(action: "undo_seek", payload: [:]) }
+    func togglePlayback() {
+        guard isConnected else { return }
+        sendCommand(action: isPaused ? "play" : "pause", payload: [:])
+    }
 
     func addToPlaylist(_ path: String) {
         sendCommand(action: "playlist_add", payload: ["path": path])
@@ -154,14 +230,19 @@ final class SyncplayBridge {
         }
     }
 
-    private func handleEventLine(_ line: String) {
+    func handleEventLine(_ line: String) {
         guard let data = line.data(using: .utf8),
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let type = json["type"] as? String,
               let payload = json["payload"] as? [String: Any] else { return }
 
         switch type {
-        case "message":
+        case "playback_state":
+            if isConnected, let paused = payload["paused"] as? Bool { isPaused = paused }
+        case "connection_state":
+            isConnected = payload["connected"] as? Bool ?? false
+            if !isConnected { isReady = false }
+        case "message", "error":
             let text = payload["text"] as? String ?? ""
             let isMotd = payload["isMotd"] as? Bool ?? false
             messages.append(SyncplayMessageItem(text: text, isMotd: isMotd))

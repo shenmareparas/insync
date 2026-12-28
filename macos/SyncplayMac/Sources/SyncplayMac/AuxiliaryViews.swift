@@ -1,63 +1,66 @@
 import SwiftUI
 
-struct StreamURLSheetView: View {
-    @Environment(\.dismiss) private var dismiss
-    @State private var urlText = ""
-    let onOpen: (String) -> Void
+enum SessionSheet: String, Identifiable {
+    case room = "Join Room"
+    case stream = "Open Stream URL"
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Open Stream URL")
-                .font(.headline)
-            TextField("https://…", text: $urlText)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 340)
-                .onSubmit(submit)
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                Button("Open", action: submit)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(urlText.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
+    var id: Self { self }
+    var prompt: String {
+        switch self {
+        case .room: "Room name"
+        case .stream: "https://…"
         }
-        .padding(20)
+    }
+    var action: String {
+        switch self {
+        case .room: "Join"
+        case .stream: "Open"
+        }
     }
 
-    private func submit() {
-        let trimmed = urlText.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return }
-        onOpen(trimmed)
-        dismiss()
+    func accepts(_ text: String) -> Bool {
+        switch self {
+        case .room: return !text.isEmpty
+        case .stream:
+            guard let url = URL(string: text), url.scheme != nil else { return false }
+            return url.host != nil && !url.isFileURL
+        }
     }
 }
 
-struct SeekSheetView: View {
+struct SessionSheetView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var secondsText = "0"
-    let onSeek: (Double) -> Void
+    @FocusState private var focused: Bool
+    @State private var input = ""
+    let kind: SessionSheet
+    let bridge: SyncplayBridge
+    private var value: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Seek to Position (seconds)")
-                .font(.headline)
-            TextField("Seconds", text: $secondsText)
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 240)
-                .onSubmit(submit)
+        VStack(alignment: .leading, spacing: 14) {
+            Text(kind.rawValue).font(.headline)
+            TextField(kind.prompt, text: $input)
+                .focused($focused).onSubmit(submit)
+            if !value.isEmpty && !kind.accepts(value) {
+                Text("Enter a full stream URL.")
+                    .foregroundStyle(.secondary).font(.callout)
+            }
             HStack {
                 Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }
-                Button("Seek", action: submit)
-                    .buttonStyle(.borderedProminent)
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(kind.action, action: submit)
+                    .keyboardShortcut(.defaultAction).disabled(!kind.accepts(value))
             }
         }
-        .padding(20)
+        .padding(22).frame(width: 390)
+        .onAppear { focused = true }
     }
 
     private func submit() {
-        if let val = Double(secondsText.trimmingCharacters(in: .whitespaces)) {
-            onSeek(val)
+        guard kind.accepts(value) else { return }
+        switch kind {
+        case .room: bridge.setRoom(value)
+        case .stream: bridge.openURL(value)
         }
         dismiss()
     }

@@ -204,3 +204,23 @@ def test_json_bridge_discover_players_returns_list():
     assert isinstance(players, list)
     for item in players:
         assert "name" in item and "path" in item
+
+
+def test_playback_state_only_emits_changes():
+    output = io.StringIO()
+    ui = JsonBridgeUI(stdout=output)
+    for paused in (True, True, False, False, True):
+        ui.updatePlaybackState(paused)
+    assert [json.loads(line) for line in output.getvalue().splitlines()] == [
+        {"type": "playback_state", "payload": {"paused": state}}
+        for state in (True, False, True)
+    ]
+
+
+def test_disconnect_requests_graceful_client_stop():
+    ui = JsonBridgeUI(stdin=io.StringIO('{"action":"disconnect"}\n'), stdout=io.StringIO())
+    client = _FakeClient()
+    ui._syncplayClient = client
+    ui._get_reactor = lambda: _ImmediateReactor()
+    ui.run()
+    assert client.calls == [("stop", False)]

@@ -25,6 +25,10 @@ Perform focused, high-signal reviews of changes in Syncplay for correctness, cro
    - Verify relevant unit/protocol tests in `tests/` are added or updated and pass via `uv run --with-requirements requirements.txt --with-requirements requirements_dev.txt pytest -v`.
    - Check new files or resource assets are included in `setup.py`, `GNUmakefile`, `buildPy2exe.py`, and `buildPy2app.py`.
 
+## Mac lifecycle checks
+
+Run `swift test --package-path macos/SyncplayMac` and `.venv/bin/python -m pytest -q` for Mac bridge changes. Check duplicate disconnects, pending cleanup on reopen, and player ownership. Report which OS versions and real players were exercised separately from fixture results.
+
 ## Output Format
 
 Report findings ordered by severity (Critical, High, Medium, Low) with exact file paths, line references, concrete failure modes, and minimal fix recommendations.

@@ -1,5 +1,5 @@
 version = "1.7.7"
-revision = " development"
+revision = ""
 milestone = "Yoitsu"
 release_number = "120"
 projectURL = "https://syncplay.pl/"

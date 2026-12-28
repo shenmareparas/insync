@@ -29,6 +29,8 @@ Own the Qt desktop GUI, pre-launch configuration dialog, console UI, CLI/INI con
 
 ## Verification Checklist
 
+- For SwiftUI, keep playback in the top toolbar and use one state-driven Play/Pause action. Check ⌘1–3, draft preservation, focused window commands, and the 780 × 500 layout. Preserve existing `@AppStorage` keys. Local defaults alone do not update the Python configuration.
+
 - Run `python3 -c "from syncplay.messages import getMissingStrings; print(getMissingStrings())"` to inspect translation key alignment when adding or renaming message keys.
 - Verify `syncplayClient.py --no-gui` and GUI startup work without Qt binding errors on the target Python/PySide version.
 - When editing `syncplay/ui/json_bridge.py` or `windows/SyncplayWin/`, run `.\.venv\Scripts\pytest.exe tests/test_json_bridge.py -v` and `dotnet test windows/SyncplayWin/tests/SyncplayWin.Tests/SyncplayWin.Tests.csproj`.

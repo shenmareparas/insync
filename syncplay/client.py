@@ -314,6 +314,7 @@ class SyncplayClient(object):
         positionBeforeSeek = self._playerPosition
         self._playerPosition = position
         self._playerPaused = paused
+        self.ui.updatePlaybackState(paused)
         currentLength = (
             self.userlist.currentUser.file["duration"]
             if self.userlist.currentUser.file
@@ -2266,6 +2267,11 @@ class UiManager(object):
                     message.rstrip(),
                 )
             )
+
+    def updatePlaybackState(self, paused):
+        callback = getattr(self.__ui, "updatePlaybackState", None)
+        if callback:
+            callback(paused)
 
     def showChatMessage(self, username, userMessage):
         messageString = "<{}> {}".format(username, userMessage)

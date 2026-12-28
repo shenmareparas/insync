@@ -60,6 +60,7 @@ class IINAProcess(MPVProcess):
     def _get_arglist(self, exec_location, **kwargs):
         args = [exec_location]
         args.append("--no-stdin")
+        args.append("--separate-windows")
         args.append(resourcespath + "iina-bkg.png")
         self._set_default(kwargs, "mpv-input-ipc-server", self.ipc_socket)
         args.extend(

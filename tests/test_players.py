@@ -139,3 +139,13 @@ class TestMplayerPlayerSanitization:
         quoted = player._quoteArg(r'C:\media\ep "1".mkv')
         assert quoted.startswith('"') and quoted.endswith('"')
         assert "\\\\" in quoted
+
+
+def test_iina_uses_separate_window_and_session_socket():
+    from syncplay.players.ipc_iina import IINAProcess
+
+    player = IINAProcess.__new__(IINAProcess)
+    player.ipc_socket = "/tmp/example-session/mpv-socket"
+    args = player._get_arglist("iina-cli")
+    assert "--separate-windows" in args
+    assert "--mpv-input-ipc-server=" + player.ipc_socket in args
