@@ -33,6 +33,9 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isConnected;
 
     [ObservableProperty]
+    private bool _isPaused = true;
+
+    [ObservableProperty]
     private string _connectionStatusText = "Offline";
 
     [ObservableProperty]
@@ -170,8 +173,13 @@ public sealed partial class MainViewModel : ObservableObject
                 ConfigReceived?.Invoke(cfg.Config);
                 break;
 
+            case PlaybackStateBridgeEvent playback when IsConnected:
+                IsPaused = playback.Paused;
+                break;
+
             case ConnectionStateBridgeEvent conn:
                 IsConnected = conn.Connected;
+                if (!IsConnected) IsPaused = true;
                 ConnectionStatusText = conn.Status;
                 if (!conn.Connected && Messages.Count == 0)
                 {

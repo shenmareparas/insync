@@ -49,11 +49,17 @@ public sealed partial class RoomsPage : Page
         }
     }
 
+    private void JoinNewRoom_Click(object sender, RoutedEventArgs e)
+        => App.CurrentApp.MainWindow?.ShowJoinRoom();
+
     private void RefreshRooms()
     {
         if (ViewModel is not null)
         {
-            RoomsListView.ItemsSource = ViewModel.FilteredRooms;
+            var rooms = ViewModel.FilteredRooms;
+            RoomsListView.ItemsSource = rooms.Select(room => new RoomRow(room, room == ViewModel.RoomName)).ToList();
+            NoRooms.Visibility = rooms.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            RoomsListView.Visibility = rooms.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
     }
 
@@ -72,4 +78,10 @@ public sealed partial class RoomsPage : Page
             await ViewModel.JoinRoomCommand.ExecuteAsync(room);
         }
     }
+}
+
+public sealed record RoomRow(string Name, bool Current)
+{
+    public Visibility JoinVisibility => Current ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility CurrentVisibility => Current ? Visibility.Visible : Visibility.Collapsed;
 }

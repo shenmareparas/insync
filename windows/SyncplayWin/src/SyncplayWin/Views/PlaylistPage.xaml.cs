@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
@@ -21,15 +20,14 @@ public sealed partial class PlaylistPage : Page
         base.OnNavigatedTo(e);
         if (ViewModel is not null)
         {
-            ViewModel.Playlist.CollectionChanged -= Playlist_CollectionChanged;
+            ViewModel.PropertyChanged -= PlaylistChanged;
         }
 
         ViewModel = e.Parameter as MainViewModel;
         if (ViewModel is not null)
         {
-            PlaylistListView.ItemsSource = ViewModel.Playlist;
-            ViewModel.Playlist.CollectionChanged += Playlist_CollectionChanged;
-            UpdateEmptyState();
+            ViewModel.PropertyChanged += PlaylistChanged;
+            RefreshPlaylist();
         }
     }
 
@@ -38,17 +36,20 @@ public sealed partial class PlaylistPage : Page
         base.OnNavigatedFrom(e);
         if (ViewModel is not null)
         {
-            ViewModel.Playlist.CollectionChanged -= Playlist_CollectionChanged;
+            ViewModel.PropertyChanged -= PlaylistChanged;
         }
     }
 
-    private void Playlist_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private void PlaylistChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        UpdateEmptyState();
+        if (e.PropertyName is nameof(MainViewModel.CurrentPlaylistItem) or nameof(MainViewModel.PlaylistCount)) RefreshPlaylist();
     }
 
-    private void UpdateEmptyState()
+    private void RefreshPlaylist()
     {
+        if (ViewModel is null) return;
+        PlaylistListView.ItemsSource = ViewModel.Playlist.Select((name, index) =>
+            new PlaylistRow(index, name, name == ViewModel.CurrentPlaylistItem)).ToList();
         var hasItems = ViewModel is { Playlist.Count: > 0 };
         EmptyStatePanel.Visibility = hasItems ? Visibility.Collapsed : Visibility.Visible;
         PlaylistListView.Visibility = hasItems ? Visibility.Visible : Visibility.Collapsed;
@@ -68,14 +69,8 @@ public sealed partial class PlaylistPage : Page
         }
     }
 
-    private int GetIndex(object sender)
-    {
-        if (ViewModel is null || sender is not FrameworkElement { Tag: string item })
-        {
-            return -1;
-        }
-        return ViewModel.Playlist.IndexOf(item);
-    }
+    private static int GetIndex(object sender) =>
+        sender is FrameworkElement { Tag: int index } ? index : -1;
 
     private async void PlayItemButton_Click(object sender, RoutedEventArgs e)
     {
@@ -95,13 +90,10 @@ public sealed partial class PlaylistPage : Page
         }
     }
 
-    private async void RemoveItemButton_Click(object sender, RoutedEventArgs e)
+    private void Actions_Click(object sender, RoutedEventArgs e)
     {
-        var idx = GetIndex(sender);
-        if (idx >= 0 && ViewModel is not null)
-        {
-            await ViewModel.RemoveFromPlaylistCommand.ExecuteAsync(idx);
-        }
+        if (sender is Button { Parent: Grid row } button)
+            row.ContextFlyout.ShowAt(button);
     }
 
     private async void ContextRemove_Click(object sender, RoutedEventArgs e)
@@ -136,4 +128,10 @@ public sealed partial class PlaylistPage : Page
             await ViewModel.UndoPlaylistCommand.ExecuteAsync(null);
         }
     }
+}
+
+public sealed record PlaylistRow(int Index, string Name, bool Current)
+{
+    public string Glyph => Current ? "\uE768" : "\uE714";
+    public string Description => Current ? "Current item" : "Media";
 }

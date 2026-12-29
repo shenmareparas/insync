@@ -25,121 +25,121 @@
             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <Image Source="ms-appx:///Assets/SyncplayLogo.png" Width="18" Height="18" />
                 <TextBlock Text="InSync" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock Text="·" Opacity="0.5" VerticalAlignment="Center" />
-                <TextBlock x:Name="TitleBarRoomText"
-                           Text="{x:Bind ViewModel.RoomName, Mode=OneWay}"
-                           Style="{StaticResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                           VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
 
-        <!-- Navigation Shell -->
-        <NavigationView
-            x:Name="NavView"
-            Grid.Row="1"
-            PaneDisplayMode="Left"
-            IsBackButtonVisible="Collapsed"
-            IsSettingsVisible="True"
-            OpenPaneLength="250"
-            SelectionChanged="NavView_SelectionChanged">
-
-            <NavigationView.MenuItems>
-                <NavigationViewItem Content="Chat &amp; Activity" Tag="chat">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8BD;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-
-                <NavigationViewItem Content="Shared Playlist" Tag="playlist">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8FD;" />
-                    </NavigationViewItem.Icon>
-                    <NavigationViewItem.InfoBadge>
-                        <InfoBadge Value="{x:Bind ViewModel.PlaylistCount, Mode=OneWay}" />
-                    </NavigationViewItem.InfoBadge>
-                </NavigationViewItem>
-
-                <NavigationViewItem Content="Rooms" Tag="rooms">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE8FA;" />
-                    </NavigationViewItem.Icon>
-                    <NavigationViewItem.InfoBadge>
-                        <InfoBadge Value="{x:Bind ViewModel.RoomsCount, Mode=OneWay}" />
-                    </NavigationViewItem.InfoBadge>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
-
-            <NavigationView.PaneFooter>
-                <StackPanel Spacing="8" Padding="12,4,12,8">
-                    <!-- Current room users -->
-                    <StackPanel x:Name="RoomUsersSection" Spacing="4" Visibility="Collapsed">
-                        <TextBlock Text="{x:Bind ViewModel.CurrentRoomHeader, Mode=OneWay}"
-                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   FontWeight="SemiBold"
-                                   Margin="4,4,4,2" />
-                        <ItemsRepeater x:Name="RoomUsersRepeater">
-                            <ItemsRepeater.ItemTemplate>
-                                <DataTemplate x:DataType="models:SyncplayUserItem">
-                                    <Grid Padding="4,4" ColumnSpacing="8">
+        <SplitView x:Name="SessionShell" Grid.Row="1" OpenPaneLength="228"
+                   DisplayMode="Inline" IsPaneOpen="True">
+            <SplitView.Pane>
+                <Grid Padding="8,8,8,12" RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <ScrollViewer>
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Session" Margin="12,4" Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <ListView x:Name="NavView" SelectionChanged="NavView_SelectionChanged">
+                                <ListViewItem Tag="chat" HorizontalContentAlignment="Stretch">
+                                    <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <FontIcon Grid.Column="0"
-                                                  Glyph="{Binding Ready, Converter={StaticResource BoolToReadyGlyph}}"
-                                                  FontSize="13"
-                                                  Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                  VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="1" Spacing="1">
-                                            <StackPanel Orientation="Horizontal" Spacing="4">
-                                                <TextBlock Text="{x:Bind Username}" FontWeight="Medium" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                            <TextBlock Text="{x:Bind File}"
-                                                       FontSize="11"
-                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       MaxLines="1"
-                                                       Visibility="{Binding File, Converter={StaticResource NullToCollapsed}}" />
-                                        </StackPanel>
+                                        <FontIcon Glyph="&#xE8BD;" FontSize="16" />
+                                        <TextBlock Grid.Column="1" Text="Chat &amp; Activity" VerticalAlignment="Center" />
                                     </Grid>
-                                </DataTemplate>
-                            </ItemsRepeater.ItemTemplate>
-                        </ItemsRepeater>
-                    </StackPanel>
-
-                    <!-- Bottom Connection Status Card -->
-                    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8"
-                            Padding="10,8">
-                        <Grid ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0"
-                                    Width="28" Height="28"
-                                    CornerRadius="14"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                <FontIcon Glyph="&#xE77B;" FontSize="13"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                            </Border>
-                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
-                                <TextBlock Text="{x:Bind ViewModel.RoomName, Mode=OneWay}"
-                                           FontSize="13" FontWeight="SemiBold"
-                                           TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{x:Bind ViewModel.ConnectionStatusText, Mode=OneWay}"
-                                           FontSize="11"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                            </StackPanel>
-                        </Grid>
-                    </Border>
-                </StackPanel>
-            </NavigationView.PaneFooter>
+                                </ListViewItem>
+                                <ListViewItem Tag="playlist" HorizontalContentAlignment="Stretch">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE8FD;" FontSize="16" />
+                                        <TextBlock Grid.Column="1" Text="Shared Playlist" VerticalAlignment="Center" />
+                                        <InfoBadge Grid.Column="2" Value="{x:Bind ViewModel.PlaylistCount, Mode=OneWay}" />
+                                    </Grid>
+                                </ListViewItem>
+                                <ListViewItem Tag="rooms" HorizontalContentAlignment="Stretch">
+                                    <Grid ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE8FA;" FontSize="16" />
+                                        <TextBlock Grid.Column="1" Text="Rooms" VerticalAlignment="Center" />
+                                        <InfoBadge Grid.Column="2" Value="{x:Bind ViewModel.RoomsCount, Mode=OneWay}" />
+                                    </Grid>
+                                </ListViewItem>
+                            </ListView>
+                        <StackPanel x:Name="RoomUsersSection" Spacing="4" Visibility="Collapsed">
+                            <TextBlock x:Name="ParticipantsHeader"
+                                       Style="{StaticResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       FontWeight="SemiBold"
+                                       Margin="4,4,4,2" />
+                            <ItemsRepeater x:Name="RoomUsersRepeater">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="models:SyncplayUserItem">
+                                        <Grid Padding="4,4" ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <FontIcon Grid.Column="0"
+                                                      Glyph="{Binding Ready, Converter={StaticResource BoolToReadyGlyph}}"
+                                                      FontSize="13"
+                                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                      VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Spacing="1">
+                                                <Grid ColumnSpacing="4" HorizontalAlignment="Left">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{x:Bind Username}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                    <FontIcon Grid.Column="1" Glyph="&#xE8D7;" FontSize="11"
+                                                              Visibility="{x:Bind ShowController}" AutomationProperties.Name="Controller" />
+                                                </Grid>
+                                                <TextBlock Text="{x:Bind File}"
+                                                           FontSize="11"
+                                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           MaxLines="1"
+                                                           Visibility="{Binding File, Converter={StaticResource NullToCollapsed}}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid Grid.Row="1" Padding="8,8,0,0" ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon x:Name="NetworkIcon" Glyph="&#xE774;" FontSize="16" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="{x:Bind ViewModel.RoomName, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{x:Bind ViewModel.ConnectionStatusText, Mode=OneWay}"
+                                       Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="2" Click="Settings_Click" AutomationProperties.Name="Settings"
+                                ToolTipService.ToolTip="Settings (Ctrl+,)" Style="{StaticResource SubtleButtonStyle}">
+                            <FontIcon Glyph="&#xE713;" FontSize="16" />
+                        </Button>
+                    </Grid>
+                </Grid>
+            </SplitView.Pane>
 
             <!-- Main Content Area -->
             <Grid>
@@ -156,25 +156,44 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0"
-                               Text="{x:Bind ViewModel.RoomName, Mode=OneWay}"
-                               Style="{StaticResource SubtitleTextBlockStyle}"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <Button Click="OpenMediaButton_Click" ToolTipService.ToolTip="Open a local media file (Ctrl+O)">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8E5;" FontSize="14" />
-                                <TextBlock Text="Open Media" />
-                            </StackPanel>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Click="TogglePane_Click" AutomationProperties.Name="Toggle sidebar" ToolTipService.ToolTip="Toggle sidebar"
+                                Style="{StaticResource SubtleButtonStyle}">
+                            <FontIcon Glyph="&#xE700;" FontSize="16" />
                         </Button>
-
-                        <Button x:Name="RoomButton" ToolTipService.ToolTip="Switch or join a room">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8FA;" FontSize="14" />
-                                <TextBlock Text="Room" />
-                            </StackPanel>
+                        <TextBlock x:Name="SectionTitle" Grid.Column="1" Text="Chat &amp; Activity"
+                                   Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button x:Name="AddMediaButton" Click="AddMedia_Click" Visibility="Collapsed"
+                                ToolTipService.ToolTip="Add to playlist" AutomationProperties.Name="Add to playlist">
+                            <FontIcon Glyph="&#xE710;" FontSize="15" />
+                        </Button>
+                        <Button x:Name="PlaybackButton" Click="Playback_Click" Margin="0,0,8,0"
+                                IsEnabled="{x:Bind ViewModel.IsConnected, Mode=OneWay}">
+                            <FontIcon x:Name="PlaybackIcon" FontSize="15" />
+                            <Button.ContextFlyout>
+                                <MenuFlyout>
+                                    <MenuFlyoutItem Text="Seek…" Click="SeekDialogButton_Click" />
+                                    <MenuFlyoutItem Text="Undo Seek" Click="UndoSeekButton_Click" />
+                                </MenuFlyout>
+                            </Button.ContextFlyout>
+                        </Button>
+                        <Button ToolTipService.ToolTip="Open media" AutomationProperties.Name="Open media">
+                            <FontIcon Glyph="&#xE8E5;" FontSize="16" />
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuFlyoutItem Text="Open File…" Click="OpenMediaButton_Click" />
+                                    <MenuFlyoutItem Text="Open Stream URL…" Click="OpenStreamUrlButton_Click" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="RoomButton" ToolTipService.ToolTip="Join a room" AutomationProperties.Name="Join room">
+                            <FontIcon Glyph="&#xE8FA;" FontSize="16" />
                             <Button.Flyout>
                                 <Flyout x:Name="JoinRoomFlyout" Opening="JoinRoomFlyout_Opening">
                                     <StackPanel Width="240" Spacing="10">
@@ -191,88 +210,17 @@
                             </Button.Flyout>
                         </Button>
 
-                        <ToggleButton x:Name="ReadyToggleButton"
+                        <ToggleButton x:Name="ReadyToggleButton" Margin="8,0,0,0"
+                                      IsEnabled="{x:Bind ViewModel.IsConnected, Mode=OneWay}"
                                       IsChecked="{x:Bind ViewModel.IsReady, Mode=OneWay}"
                                       Click="ReadyToggleButton_Click"
                                       ToolTipService.ToolTip="Toggle your readiness state">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <FontIcon x:Name="ReadyGlyphIcon" Glyph="&#xEA3A;" FontSize="14" />
-                                <TextBlock Text="{x:Bind ViewModel.ReadyButtonText, Mode=OneWay}" />
+                                <TextBlock x:Name="ReadyLabel" Text="{x:Bind ViewModel.ReadyButtonText, Mode=OneWay}" />
                             </StackPanel>
                         </ToggleButton>
 
-                        <Button ToolTipService.ToolTip="Show playback and media controls">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE9E9;" FontSize="14" />
-                                <TextBlock Text="Controls" />
-                            </StackPanel>
-                            <Button.Flyout>
-                                <Flyout Placement="BottomEdgeAlignedRight">
-                                    <StackPanel Width="240" Spacing="10">
-                                        <TextBlock Text="Playback"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                   FontWeight="SemiBold" />
-                                        <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" HorizontalAlignment="Stretch" Click="PlayButton_Click">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <FontIcon Glyph="&#xE768;" FontSize="13" />
-                                                    <TextBlock Text="Play" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button Grid.Column="1" HorizontalAlignment="Stretch" Click="PauseButton_Click">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <FontIcon Glyph="&#xE769;" FontSize="13" />
-                                                    <TextBlock Text="Pause" />
-                                                </StackPanel>
-                                            </Button>
-                                        </Grid>
-
-                                        <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-                                            <Button Grid.Column="0" HorizontalAlignment="Stretch" Click="SeekDialogButton_Click">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <FontIcon Glyph="&#xE823;" FontSize="13" />
-                                                    <TextBlock Text="Seek…" />
-                                                </StackPanel>
-                                            </Button>
-                                            <Button Grid.Column="1" HorizontalAlignment="Stretch" Click="UndoSeekButton_Click">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <FontIcon Glyph="&#xE7A7;" FontSize="13" />
-                                                    <TextBlock Text="Undo Seek" />
-                                                </StackPanel>
-                                            </Button>
-                                        </Grid>
-
-                                        <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-
-                                        <TextBlock Text="Media"
-                                                   Style="{StaticResource CaptionTextBlockStyle}"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                   FontWeight="SemiBold" />
-                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OpenMediaButton_Click">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xE8E5;" FontSize="13" />
-                                                <TextBlock Text="Open File…" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OpenStreamUrlButton_Click">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                                <FontIcon Glyph="&#xE774;" FontSize="13" />
-                                                <TextBlock Text="Open Stream URL…" />
-                                            </StackPanel>
-                                        </Button>
-                                    </StackPanel>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
                     </StackPanel>
                 </Grid>
 
@@ -288,6 +236,6 @@
                 <!-- Active Page Frame -->
                 <Frame x:Name="ContentFrame" Grid.Row="2" />
             </Grid>
-        </NavigationView>
+        </SplitView>
     </Grid>
 </Window>

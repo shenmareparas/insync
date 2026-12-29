@@ -16,6 +16,8 @@ public sealed record SyncplayUserItem
     [JsonPropertyName("isController")]
     public bool? IsController { get; init; }
 
+    [JsonIgnore] public bool ShowController => IsController == true;
+
     [JsonPropertyName("file")]
     public string? File { get; init; }
 
@@ -29,6 +31,17 @@ public sealed record SyncplayMessageItem
     public string Text { get; init; } = string.Empty;
     public bool IsMotd { get; init; }
     public bool IsError { get; init; }
+    // The core formats chat as "<username> message". Keep notices and errors intact.
+    private int Separator => !IsMotd && !IsError && Text.StartsWith('<')
+        ? Text.IndexOf("> ", StringComparison.Ordinal) : -1;
+
+    [JsonIgnore] public bool IsChat => Separator > 1;
+    [JsonIgnore] public bool IsActivity => !IsChat;
+    [JsonIgnore] public string Author => IsChat ? Text[1..Separator] : string.Empty;
+    [JsonIgnore] public string Body => IsChat ? Text[(Separator + 2)..] : Text;
+    [JsonIgnore] public string Initial => IsChat
+        ? System.Globalization.StringInfo.GetNextTextElement(Author).ToUpperInvariant() : string.Empty;
+
     public DateTimeOffset Timestamp { get; init; } = DateTimeOffset.Now;
 }
 

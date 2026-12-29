@@ -22,6 +22,7 @@ public sealed partial class ChatPage : Page
         base.OnNavigatedTo(e);
         if (ViewModel is not null)
         {
+            ViewModel.PropertyChanged -= SessionChanged;
             ViewModel.Messages.CollectionChanged -= Messages_CollectionChanged;
         }
 
@@ -30,7 +31,11 @@ public sealed partial class ChatPage : Page
         {
             MessagesListView.ItemsSource = ViewModel.Messages;
             ViewModel.Messages.CollectionChanged += Messages_CollectionChanged;
+            ViewModel.PropertyChanged += SessionChanged;
+            ChatInputBox.Text = ViewModel.ChatInput;
+            UpdateComposer();
             UpdateEmptyState();
+            if (ViewModel.Messages.Count > 0) MessagesListView.ScrollIntoView(ViewModel.Messages[^1]);
         }
     }
 
@@ -39,6 +44,7 @@ public sealed partial class ChatPage : Page
         base.OnNavigatedFrom(e);
         if (ViewModel is not null)
         {
+            ViewModel.PropertyChanged -= SessionChanged;
             ViewModel.Messages.CollectionChanged -= Messages_CollectionChanged;
         }
     }
@@ -61,7 +67,21 @@ public sealed partial class ChatPage : Page
 
     private void ChatInputBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        SendButton.IsEnabled = !string.IsNullOrWhiteSpace(ChatInputBox.Text);
+        if (ViewModel is not null) ViewModel.ChatInput = ChatInputBox.Text;
+        UpdateComposer();
+    }
+
+    private void SessionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.RoomName) or nameof(MainViewModel.IsConnected))
+            UpdateComposer();
+    }
+
+    private void UpdateComposer()
+    {
+        if (ViewModel is null) return;
+        ChatInputBox.PlaceholderText = $"Message {ViewModel.RoomName}";
+        SendButton.IsEnabled = ViewModel.IsConnected && !string.IsNullOrWhiteSpace(ChatInputBox.Text);
     }
 
     private async void ChatInputBox_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -80,13 +100,14 @@ public sealed partial class ChatPage : Page
 
     private async Task SendCurrentChatAsync()
     {
-        if (ViewModel is null || string.IsNullOrWhiteSpace(ChatInputBox.Text))
+        if (ViewModel is not { IsConnected: true } || string.IsNullOrWhiteSpace(ChatInputBox.Text))
         {
             return;
         }
 
-        ViewModel.ChatInput = ChatInputBox.Text;
+        var sending = ViewModel.SendChatCommand.ExecuteAsync(null);
         ChatInputBox.Text = string.Empty;
-        await ViewModel.SendChatCommand.ExecuteAsync(null);
+        ChatInputBox.Focus(FocusState.Programmatic);
+        await sending;
     }
 }

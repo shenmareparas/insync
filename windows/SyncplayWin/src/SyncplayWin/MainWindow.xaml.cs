@@ -32,14 +32,23 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        AppWindow.Resize(new SizeInt32(980, 640));
+        AppWindow.Resize(new SizeInt32(980, 660));
 
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         UpdateUsersList();
         UpdateReadyGlyph();
 
         // Select initial page (Chat & Activity)
-        NavView.SelectedItem = NavView.MenuItems[0];
+        NavView.SelectedIndex = 0;
+        UpdatePlayback();
+        RootGrid.SizeChanged += (_, args) =>
+        {
+            ReadyLabel.Visibility = args.NewSize.Width < 520 ? Visibility.Collapsed : Visibility.Visible;
+            var mode = args.NewSize.Width < 780 ? SplitViewDisplayMode.Overlay : SplitViewDisplayMode.Inline;
+            if (SessionShell.DisplayMode == mode) return;
+            SessionShell.IsPaneOpen = mode == SplitViewDisplayMode.Inline;
+            SessionShell.DisplayMode = mode;
+        };
 
         // Ctrl+, accelerator (VirtualKey 188 = VK_OEM_COMMA)
         var settingsAccel = new KeyboardAccelerator
@@ -60,6 +69,9 @@ public sealed partial class MainWindow : Window
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(MainViewModel.IsPaused) or nameof(MainViewModel.IsConnected))
+            UpdatePlayback();
+
         if (e.PropertyName is nameof(MainViewModel.UsersInCurrentRoom) or nameof(MainViewModel.RoomName))
         {
             UpdateUsersList();
@@ -85,42 +97,59 @@ public sealed partial class MainWindow : Window
     private void UpdateUsersList()
     {
         var users = ViewModel.UsersInCurrentRoom;
+        ParticipantsHeader.Text = $"Participants ({users.Count})";
         RoomUsersRepeater.ItemsSource = users;
         RoomUsersSection.Visibility = users.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateReadyGlyph()
     {
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(ReadyToggleButton, ViewModel.ReadyButtonText);
         ReadyGlyphIcon.Glyph = ViewModel.IsReady ? "\uE73E" : "\uEA3A";
     }
 
-    private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (args.IsSettingsSelected)
-        {
-            ViewModel.SelectedSection = NavigationSection.Settings;
-            ContentFrame.Navigate(typeof(SettingsPage), SettingsViewModel);
-            return;
-        }
+    private void TogglePane_Click(object sender, RoutedEventArgs e)
+        => SessionShell.IsPaneOpen = !SessionShell.IsPaneOpen;
 
-        if (args.SelectedItemContainer is NavigationViewItem item)
+    private void Settings_Click(object sender, RoutedEventArgs e) => ShowSettings();
+
+    private void ShowSettings()
+    {
+        NavView.SelectedIndex = -1;
+        ShowPage(NavigationSection.Settings, "Settings", typeof(SettingsPage), SettingsViewModel);
+    }
+
+    private void NavView_SelectionChanged(object sender, SelectionChangedEventArgs args)
+    {
+        if (NavView.SelectedItem is not ListViewItem item) return;
+        switch (item.Tag as string)
         {
-            switch (item.Tag as string)
-            {
-                case "playlist":
-                    ViewModel.SelectedSection = NavigationSection.Playlist;
-                    ContentFrame.Navigate(typeof(PlaylistPage), ViewModel);
-                    break;
-                case "rooms":
-                    ViewModel.SelectedSection = NavigationSection.Rooms;
-                    ContentFrame.Navigate(typeof(RoomsPage), ViewModel);
-                    break;
-                default:
-                    ViewModel.SelectedSection = NavigationSection.Chat;
-                    ContentFrame.Navigate(typeof(ChatPage), ViewModel);
-                    break;
-            }
+            case "playlist":
+                ShowPage(NavigationSection.Playlist, "Shared Playlist", typeof(PlaylistPage), ViewModel);
+                break;
+            case "rooms":
+                ShowPage(NavigationSection.Rooms, "Rooms", typeof(RoomsPage), ViewModel);
+                break;
+            default:
+                ShowPage(NavigationSection.Chat, "Chat & Activity", typeof(ChatPage), ViewModel);
+                break;
         }
+    }
+
+    private void ShowPage(NavigationSection section, string title, Type page, object parameter)
+    {
+        if (SessionShell.DisplayMode == SplitViewDisplayMode.Overlay) SessionShell.IsPaneOpen = false;
+        SectionTitle.Text = title;
+        AddMediaButton.Visibility = section == NavigationSection.Playlist ? Visibility.Visible : Visibility.Collapsed;
+        ViewModel.SelectedSection = section;
+        ContentFrame.Navigate(page, parameter);
+        ContentFrame.BackStack.Clear();
+    }
+
+    private async void AddMedia_Click(object sender, RoutedEventArgs e)
+    {
+        var path = await FilePickerHelper.PickFileAsync(this);
+        if (!string.IsNullOrWhiteSpace(path)) await ViewModel.AddToPlaylistCommand.ExecuteAsync(path);
     }
 
     private async void OpenMediaButton_Click(object sender, RoutedEventArgs e)
@@ -131,6 +160,8 @@ public sealed partial class MainWindow : Window
             await ViewModel.OpenFileCommand.ExecuteAsync(path);
         }
     }
+
+    internal void ShowJoinRoom() => RoomButton.Flyout.ShowAt(RoomButton);
 
     private void JoinRoomFlyout_Opening(object sender, object e)
     {
@@ -166,14 +197,19 @@ public sealed partial class MainWindow : Window
         await ViewModel.ToggleReadyCommand.ExecuteAsync(null);
     }
 
-    private async void PlayButton_Click(object sender, RoutedEventArgs e)
+    private void UpdatePlayback()
     {
-        await ViewModel.PlayCommand.ExecuteAsync(null);
+        NetworkIcon.Opacity = ViewModel.IsConnected ? 1 : 0.5;
+        PlaybackIcon.Glyph = ViewModel.IsPaused ? "\uE768" : "\uE769";
+        var label = ViewModel.IsPaused ? "Play" : "Pause";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PlaybackButton, label);
+        ToolTipService.SetToolTip(PlaybackButton, label + " (right-click for seek options)");
     }
 
-    private async void PauseButton_Click(object sender, RoutedEventArgs e)
+    private async void Playback_Click(object sender, RoutedEventArgs e)
     {
-        await ViewModel.PauseCommand.ExecuteAsync(null);
+        var command = ViewModel.IsPaused ? ViewModel.PlayCommand : ViewModel.PauseCommand;
+        await command.ExecuteAsync(null);
     }
 
     private async void SeekDialogButton_Click(object sender, RoutedEventArgs e)
@@ -213,7 +249,7 @@ public sealed partial class MainWindow : Window
     private void SettingsAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        NavView.SelectedItem = NavView.SettingsItem;
+        ShowSettings();
     }
 
     private sealed class BoolToReadyGlyphConverter : IValueConverter

@@ -5,6 +5,8 @@ namespace SyncplayWin.Core.Services;
 
 public abstract record BridgeEvent;
 
+public sealed record PlaybackStateBridgeEvent(bool Paused) : BridgeEvent;
+
 public sealed record MessageBridgeEvent(string Text, bool IsMotd) : BridgeEvent;
 public sealed record ErrorBridgeEvent(string Text, bool Critical) : BridgeEvent;
 public sealed record DebugBridgeEvent(string Text) : BridgeEvent;
@@ -49,6 +51,10 @@ public static class BridgeEventParser
 
             return type switch
             {
+                "playback_state" when payload.ValueKind == JsonValueKind.Object &&
+                    payload.TryGetProperty("paused", out var paused) &&
+                    paused.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    => new PlaybackStateBridgeEvent(paused.GetBoolean()),
                 "message" => new MessageBridgeEvent(
                     GetString(payload, "text"),
                     GetBool(payload, "isMotd")),
