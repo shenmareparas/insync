@@ -104,9 +104,16 @@ final class SyncplayBridge {
     private func start() {
         guard process == nil else { return }
         let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "\(repoRoot)/.venv/bin/python")
-        proc.arguments = ["syncplayClient.py", "--no-gui"]
-        proc.currentDirectoryURL = URL(fileURLWithPath: repoRoot)
+        if let core = Bundle.main.resourceURL?.appendingPathComponent("core/insync-core"),
+           FileManager.default.isExecutableFile(atPath: core.path) {
+            proc.executableURL = core
+            proc.arguments = ["--no-gui"]
+            proc.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
+        } else {
+            proc.executableURL = URL(fileURLWithPath: "\(repoRoot)/.venv/bin/python")
+            proc.arguments = ["syncplayClient.py", "--no-gui"]
+            proc.currentDirectoryURL = URL(fileURLWithPath: repoRoot)
+        }
         var env = ProcessInfo.processInfo.environment
         env["SYNCPLAY_JSON_BRIDGE"] = "1"
         proc.environment = env
