@@ -31,6 +31,7 @@ Start with the [Mac client map](PROJECT_CONTEXT.md#native-mac-client) and the [s
 ## Fork & Branding Rules
 
 - User-facing branding uses **InSync** with custom icons in `syncplay/resources/` and `windows/SyncplayWin/src/SyncplayWin/Assets/`.
+- Use `InSync.exe` for Windows launches and InSync for shortcuts and the installation folder. Preserve the `SyncplayWin` namespace and the bundled `core/syncplay-core.exe` path.
 - Internal Python package (`syncplay/`), Swift/C# target names, and wire protocol remain compatible with upstream Syncplay.
 - Never modify or reformat `LICENSE` or vendored third-party license files (e.g. `syncplay/vendor/python_mpv_jsonipc/LICENSE.md`).
 - Do not reuse upstream Syncplay release tags (e.g. `v1.7.5`) for fork commits.

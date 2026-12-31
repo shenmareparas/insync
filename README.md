@@ -15,7 +15,8 @@
 </p>
 
 <p align="center">
-  <a href="#homebrew">Homebrew</a> ·
+  <a href="#windows">Windows</a> &middot;
+  <a href="#homebrew">Homebrew</a> &middot;
   <a href="#quick-start">Quick start</a> ·
   <a href="#running-from-source">Build from source</a> ·
   <a href="#testing">Testing</a> ·
@@ -30,6 +31,16 @@
 </p>
 
 <p align="center"><sub>Native macOS client · Chat &amp; Activity · Sample room</sub></p>
+
+## Windows
+
+Download InSync 1.7.7 for Windows 11. Choose [x64 for Intel or AMD](https://github.com/shenmareparas/insync/releases/download/v1.7.7/SyncplayWin-Portable-win-x64.zip) or [ARM64 for Windows on Arm](https://github.com/shenmareparas/insync/releases/download/v1.7.7/SyncplayWin-Portable-win-arm64.zip). The ARM64 interface runs natively and uses Windows emulation for the bundled x64 backend.
+
+1. Extract the entire ZIP into a new folder, such as `%LOCALAPPDATA%\Programs\InSync`.
+2. Open **InSync.exe**. Keep the `core` folder beside it. No separate Python or .NET installation is required.
+3. Install a supported player such as mpv or VLC, then follow [Quick start](#quick-start).
+
+**Upgrading from SyncplayWin.exe?** Close the old app, extract the new build into a clean folder and pin `InSync.exe` to Start again. The [release notes and checksums](https://github.com/shenmareparas/insync/releases/tag/v1.7.7) cover both portable downloads.
 
 ## Homebrew
 

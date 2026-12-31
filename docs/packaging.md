@@ -1,18 +1,32 @@
-# Packaging Syncplay
+# Packaging InSync
 
 Start with the [source setup](../README.md#running-from-source). Run all commands from the repository root.
 
 ## Windows portable bundle
 
-Publish a self-contained unpackaged WinUI 3 folder and bundle a frozen Syncplay core (`syncplay-core.exe`) built with PyInstaller:
+On x64 Windows, install the .NET 8 SDK and PyInstaller in the project virtual environment. Run these PowerShell commands to build both interfaces with one x64 backend.
 
 ```powershell
-# Publish self-contained WinUI 3 app
-dotnet publish windows/SyncplayWin/src/SyncplayWin/SyncplayWin.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -o dist/SyncplayWin-Portable
+$build = "dist/portable-$(Get-Date -Format yyyyMMddHHmmss)"
+.\.venv\Scripts\python.exe -m PyInstaller --onedir --name syncplay-core --distpath "$build/backend" --workpath "$build/work" --specpath "$build" --add-data "$PWD/syncplay/resources:resources" --add-data "$PWD/syncplay/resources:syncplay/resources" --collect-submodules syncplay.players --exclude-module PySide6 --exclude-module PySide2 syncplayClient.py
+if ($LASTEXITCODE) { throw "Backend build failed" }
 
-# Freeze Python backend into core/syncplay-core.exe (copy syncplay/resources to core/_internal/resources for VLC Lua support)
-.\.venv\Scripts\pyinstaller.exe --noconfirm --onedir --console --name syncplay-core --distpath dist/SyncplayWin-Portable/core syncplayClient.py
+foreach ($platform in 'x64', 'ARM64') {
+    $rid = "win-$($platform.ToLowerInvariant())"
+    $app = "$build/$rid"
+    dotnet publish windows/SyncplayWin/src/SyncplayWin/SyncplayWin.csproj -c Release -r $rid --self-contained true -p:Platform=$platform -o $app
+    if ($LASTEXITCODE) { throw "Publish failed for $rid" }
+    Copy-Item "$build/backend/syncplay-core" "$app/core" -Recurse
+    Copy-Item LICENSE $app
+    Get-Item "$app/InSync.exe", "$app/core/_internal/resources/lua/intf/syncplay.lua", "$app/core/_internal/syncplay/resources/lua/intf/syncplay.lua" -ErrorAction Stop
+    & "$app/core/syncplay-core.exe" --version
+    if ($LASTEXITCODE) { throw "Backend check failed" }
+    tar.exe -a -cf "$build/SyncplayWin-Portable-$rid.zip" -C $app .
+    if ($LASTEXITCODE) { throw "Archive failed for $rid" }
+}
 ```
+
+Extract each ZIP into a clean folder and run `InSync.exe` on matching hardware. Windows 11 on Arm runs the x64 backend under emulation.
 
 ## macOS app bundles
 
