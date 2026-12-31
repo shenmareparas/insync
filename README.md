@@ -15,6 +15,7 @@
 </p>
 
 <p align="center">
+  <a href="#homebrew">Homebrew</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#running-from-source">Build from source</a> ·
   <a href="#testing">Testing</a> ·
@@ -29,6 +30,20 @@
 </p>
 
 <p align="center"><sub>Native macOS client · Chat &amp; Activity · Sample room</sub></p>
+
+## Homebrew
+
+On macOS 26 or later, install Xcode 27 and select it as the active developer directory. Homebrew builds the native Swift app locally and installs its Python environment. The first install downloads dependencies from PyPI.
+
+```bash
+brew tap shenmareparas/insync https://github.com/shenmareparas/insync.git
+brew install --formula shenmareparas/insync/insync-player
+insync-player
+```
+
+Use `insync-player` to launch the app. The Homebrew cask named `insync` belongs to a different product. Install a compatible player separately, for example with `brew install mpv`.
+
+To update after a new formula version is published, run `brew update && brew upgrade insync-player`. To remove the app and its private environment, run `brew uninstall insync-player`.
 
 ## Quick start
 
