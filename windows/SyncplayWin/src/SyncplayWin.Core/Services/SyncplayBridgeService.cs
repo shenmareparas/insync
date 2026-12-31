@@ -71,7 +71,8 @@ public sealed class SyncplayBridgeService : IAsyncDisposable, IDisposable
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
-            StandardInputEncoding = Encoding.UTF8,
+            // A BOM makes the first command invalid JSON for the Python bridge.
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
         };
 
         if (includeScriptArg)

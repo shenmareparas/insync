@@ -3,6 +3,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Hosting;
+using Windows.UI.ViewManagement;
 using SyncplayWin.Core.ViewModels;
 using Windows.System;
 
@@ -15,11 +18,14 @@ public sealed partial class ChatPage : Page
     public ChatPage()
     {
         InitializeComponent();
+        // Avoid replaying list-wide entrance and reposition transitions.
+        MessagesListView.ItemContainerTransitions = new Microsoft.UI.Xaml.Media.Animation.TransitionCollection();
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        _active = true;
         if (ViewModel is not null)
         {
             ViewModel.PropertyChanged -= SessionChanged;
@@ -42,6 +48,7 @@ public sealed partial class ChatPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        _active = false;
         if (ViewModel is not null)
         {
             ViewModel.PropertyChanged -= SessionChanged;
@@ -49,13 +56,58 @@ public sealed partial class ChatPage : Page
         }
     }
 
+    private readonly UISettings _settings = new();
+    private bool _active;
+    private bool _followQueued;
+
     private void Messages_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        UpdateEmptyState();
-        if (ViewModel is { Messages.Count: > 0 })
+        if (e.Action == NotifyCollectionChangedAction.Reset || ViewModel?.Messages.Count <= 1)
+            UpdateEmptyState();
+
+        if (_followQueued || e.Action != NotifyCollectionChangedAction.Add ||
+            ViewModel is null || e.NewStartingIndex + e.NewItems!.Count != ViewModel.Messages.Count)
+            return;
+
+        // Measure before layout expands the extent. Leave history readers in place.
+        var viewer = FindScroller(MessagesListView);
+        if (viewer != null && viewer.ScrollableHeight - viewer.VerticalOffset > 32)
+            return;
+
+        // A burst of room events needs just one scroll and one entrance.
+        _followQueued = DispatcherQueue.TryEnqueue(FollowLatest);
+    }
+
+    private static ScrollViewer? FindScroller(DependencyObject parent)
+    {
+        if (parent is ScrollViewer viewer) return viewer;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
         {
-            MessagesListView.ScrollIntoView(ViewModel.Messages[^1]);
+            var child = FindScroller(VisualTreeHelper.GetChild(parent, i));
+            if (child != null) return child;
         }
+        return null;
+    }
+
+    private void FollowLatest()
+    {
+        _followQueued = false;
+        if (!_active || ViewModel is not { Messages.Count: > 0 }) return;
+
+        var index = ViewModel.Messages.Count - 1;
+        // Commit the new extent before targeting a virtualized row.
+        MessagesListView.UpdateLayout();
+        MessagesListView.ScrollIntoView(ViewModel.Messages[index]);
+        if (!_settings.AnimationsEnabled) return;
+
+        MessagesListView.UpdateLayout();
+        if (MessagesListView.ContainerFromIndex(index) is not ListViewItem row) return;
+        var visual = ElementCompositionPreview.GetElementVisual(row);
+        var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0, 0.35f);
+        fade.InsertKeyFrame(1, 1f);
+        fade.Duration = TimeSpan.FromMilliseconds(150);
+        visual.StartAnimation("Opacity", fade);
     }
 
     private void UpdateEmptyState()
