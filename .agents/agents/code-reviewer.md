@@ -23,7 +23,7 @@ Perform focused, high-signal reviews of changes in Syncplay for correctness, cro
 5. **Localization, Testing & Packaging**
    - Check new `getMessage("...")` keys exist in `syncplay/messages_en.py` with matching format arguments.
    - Verify relevant unit/protocol tests in `tests/` are added or updated and pass via `uv run --with-requirements requirements.txt --with-requirements requirements_dev.txt pytest -v`.
-   - Check new files or resource assets are included in `setup.py`, `GNUmakefile`, `buildPy2exe.py`, and `buildPy2app.py`.
+   - Check new files or resource assets are included in the relevant source and frozen bundles. Follow the [Mac and Windows packaging checks](packaging-and-release-engineer.md).
 
 ## Mac lifecycle checks
 

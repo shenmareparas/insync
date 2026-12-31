@@ -4,30 +4,22 @@
 
 Own cross-platform packaging, frozen application resource bundling, installation scripts, and GitHub Actions CI workflows.
 
-## Primary Scope
+## Mac distribution
 
-- `.github/workflows/build.yml`
-- `setup.py`, `GNUmakefile`, `Makefile`, `MANIFEST.in`
-- `buildPy2exe.py`, `buildPy2app.py`, `appdmg.py`
-- `ci/deb-script.sh`, `ci/deb-server-script.sh`, `ci/deb-installation-test.sh`
-- `ci/appimage-script.sh`, `ci/appimage-deploy.sh`
-- `ci/macos-install.sh`, `ci/macos-deploy.sh`, `ci/macos_app_cleaner.py`, `ci/macos_app_arch_check.py`, `ci/macos_app_adhoc_sign.py`, `ci/pyside2_linker.py`
-- `windows/SyncplayWin/SyncplayWin.sln` (`SyncplayWin.Core`, `SyncplayWin`, `SyncplayWin.Tests`)
-- `requirements.txt`, `requirements_gui.txt`, `requirements_dev.txt`, `pytest.ini`
+| Build | Entry point | Runtime |
+| --- | --- | --- |
+| Development | `macos/build-app.sh` | `build/Syncplay.app` uses the checkout’s `.venv` |
+| Source formula | `Formula/insync-player.rb` | `insync-player` launches the app inside Homebrew’s installation |
+| Apple silicon cask | `macos/package-release.sh` | `InSync.app` contains the frozen backend and its resources |
 
-## Key Invariants
+Follow [Packaging](../../docs/packaging.md#homebrew-releases) for version updates. The formula pins a Git revision. The app gets its version from `syncplay/__init__.py`. The numeric workflow input sets the release tag and cask version.
 
-1. **Resource Bundling Sync**: Any new asset under `syncplay/resources/` (icons, Lua interfaces, notices, docs) must be accounted for in `buildPy2exe.py`, `buildPy2app.py`, `GNUmakefile`, and `MANIFEST.in` as applicable.
-2. **Version Source of Truth**: Version metadata lives in `syncplay/__init__.py` (`version`, `revision`, `milestone`, `release_number`); CI workflows parse `version` directly from `syncplay/__init__.py`.
-3. **Dual Qt Binding Support**: Windows 32-bit CI builds target Python 3.8 + `PySide2`, Windows 64-bit targets Python 3.11 + `PySide6-Essentials`, and macOS targets universal2 (`x86_64` + `arm64`) `PySide6` (note `buildPy2app.py` and `requirements_gui.txt` differences). Keep frozen `includes`/`excludes` and Qt plugin paths accurate.
-4. **Portable & Frozen Detection**: Frozen builds rely on `sys.frozen`, `blackholeStdoutForFrozenWindow()`, and `utils.resourcespath()` / `posixresourcespath()`; verify path lookups work both from source and frozen bundles.
-5. **WinUI 3 Portable Bundle (`dist/SyncplayWin-Portable/`)**: Combine `dotnet publish -c Release -r win-x64 --self-contained true -p:Platform=x64 -o dist/SyncplayWin-Portable` with a PyInstaller `--onedir` build of `syncplayClient.py` at `core/syncplay-core.exe`. Because frozen Syncplay looks for resources at `core/_internal/resources/` (e.g., VLC's `lua/intf/syncplay.lua`), ensure `syncplay/resources` is mirrored to `core/_internal/resources/` as well as `core/_internal/syncplay/resources/`.
+1. Check macOS deployment targets in the Swift package, build script, formula and cask template. Run `brew test insync-player` for the source formula.
+2. For a prebuilt release, run `.github/workflows/macos-release.yml` from `master`. Inspect both jobs. The build verifies the extracted signature and backend help output. The publish job uploads `InSync-arm64.zip` and generates `Casks/insync-mac.rb` from `macos/insync-mac.rb.in`.
+3. Compare `shasum -a 256 InSync-arm64.zip` with the published cask. Verify the tap installs on a clean Apple silicon Mac. Launch outside the checkout, join a room and test playback. Record the OS, player and any Gatekeeper prompt. Ad-hoc signing does not provide notarization.
+4. Keep README availability accurate. A queued run or an uploaded workflow artifact alone does not establish that the cask is installable.
 
-## Verification Checklist
+## Other platforms
 
-- For native Swift builds, check `macos/SyncplayMac/Package.swift`, the minimum OS in `Info.plist`, and the executable with `xcrun vtool -show-build`. Verify the final signature with `codesign --verify --strict --verbose build/Syncplay.app`. Report the checkout and Python runtime dependency.
-
-- Check that all modified packaging scripts match the exact Python/Qt versions and file paths in `.github/workflows/build.yml`.
-- For Linux packaging changes, validate `GNUmakefile` targets (`install-client`, `install-server`, `uninstall-*`) and `ci/deb-*.sh` paths.
-- For macOS packaging changes, verify `ci/macos-deploy.sh` locale `.lproj` directories, `macos_app_arch_check.py`, and ad-hoc signing steps remain valid.
-- For Windows WinUI 3 portable builds, verify `dist/SyncplayWin-Portable/SyncplayWin.exe`, `core/syncplay-core.exe --version`, `core/_internal/resources/lua/intf/syncplay.lua`, and `dist/SyncplayWin-Portable-win-x64.zip` are present and up to date.
+- Check Linux install and uninstall targets in `GNUmakefile` and source distribution assets in `MANIFEST.in`.
+- **WinUI 3 Portable Bundle (`dist/SyncplayWin-Portable/`)**: Combine `dotnet publish -c Release -r win-x64 --self-contained true -p:Platform=x64 -o dist/SyncplayWin-Portable` with a PyInstaller `--onedir` build of `syncplayClient.py` at `core/syncplay-core.exe`. Because frozen Syncplay looks for resources at `core/_internal/resources/` (e.g., VLC's `lua/intf/syncplay.lua`), ensure `syncplay/resources` is mirrored to `core/_internal/resources/` as well as `core/_internal/syncplay/resources/`.

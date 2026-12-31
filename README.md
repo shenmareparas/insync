@@ -33,20 +33,6 @@
 
 ## Homebrew
 
-### Download the Mac app
-
-For Apple silicon on macOS 26 or later. The prebuilt app includes its Python backend and requires no Xcode or Python setup. Check [published casks](https://github.com/shenmareparas/insync/tree/master/Casks) for `insync-mac.rb` before installing. The first [Mac build](https://github.com/shenmareparas/insync/actions/workflows/macos-release.yml) must finish successfully.
-
-```bash
-brew tap shenmareparas/insync https://github.com/shenmareparas/insync.git
-brew install --cask shenmareparas/insync/insync-mac
-open -a InSync
-```
-
-Install a player separately, for example with `brew install mpv`. The app is ad-hoc signed and has not been notarized by Apple. macOS may block first launch. Only approve it in System Settings → Privacy & Security if you trust the release.
-
-Run `brew upgrade --cask insync-mac` to update or `brew uninstall --cask insync-mac` to remove it. The unrelated `insync` cask installs a cloud storage client.
-
 ### Build from source with Homebrew
 
 On macOS 26 or later, install Xcode 27 and select it as the active developer directory. Homebrew builds the native Swift app locally and installs its Python environment. The first install downloads dependencies from PyPI.
@@ -60,6 +46,27 @@ insync-player
 Use `insync-player` to launch the app. The Homebrew cask named `insync` belongs to a different product. Install a compatible player separately, for example with `brew install mpv`.
 
 To update after a new formula version is published, run `brew update && brew upgrade insync-player`. To remove the app and its private environment, run `brew uninstall insync-player`.
+
+### Prebuilt Mac app
+
+The first Apple silicon build is pending. Use the source formula above until a [Mac release](https://github.com/shenmareparas/insync/releases) includes `InSync-arm64.zip` and the tap contains `Casks/insync-mac.rb`. You can follow the [release workflow](https://github.com/shenmareparas/insync/actions/workflows/macos-release.yml).
+
+<details>
+<summary>Installation after publication (Apple silicon, macOS 26 or later)</summary>
+
+The app includes its Python backend. You only need Homebrew and a compatible media player.
+
+```bash
+brew tap shenmareparas/insync https://github.com/shenmareparas/insync.git
+brew install --cask shenmareparas/insync/insync-mac
+open -a InSync
+```
+
+Install a player separately, for example with `brew install mpv`. The app is ad-hoc signed and has not been notarized by Apple. macOS may block first launch. Only approve it in System Settings → Privacy & Security if you trust the release.
+
+Run `brew upgrade --cask insync-mac` to update or `brew uninstall --cask insync-mac` to remove it.
+
+</details>
 
 ## Quick start
 

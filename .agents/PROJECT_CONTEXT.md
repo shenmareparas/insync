@@ -97,7 +97,7 @@ The Swift package targets macOS 26 and later. Build with Xcode 27. Paths below a
 
 ### Playback and window lifetime
 
-The app locates the checkout from the Swift source path and starts `.venv/bin/python syncplayClient.py --no-gui` with `SYNCPLAY_JSON_BRIDGE=1`. The local pipe carries newline-delimited JSON. Keep these events separate from the network protocol.
+The Swift bridge first looks for an executable at `Contents/Resources/core/insync-core` and launches it with `--no-gui`. Otherwise it locates the checkout from the Swift source path and starts `.venv/bin/python syncplayClient.py --no-gui`. Both paths set `SYNCPLAY_JSON_BRIDGE=1`. The local pipe carries newline-delimited JSON. Keep these events separate from the network protocol.
 
 - `connection_state` drives connection status. The core reports `playback_state` when the paused flag changes. The toolbar and Playback menu derive their next action from that flag.
 - All session windows share one bridge. Settings does not count as a session window. Closing the last session window or quitting sends one `disconnect` and closes stdin. A reopened window waits for cleanup.
@@ -105,6 +105,9 @@ The app locates the checkout from the Swift source path and starts `.venv/bin/py
 - `SessionLifecycleTests.swift` launches a temporary shell stand-in. Python tests cover the command handler, client cleanup, and IINA arguments. Verify actual player ownership separately.
 
 ## Build, Packaging, Testing & CI
+
+- The [Homebrew formula](../Formula/insync-player.rb) builds a pinned revision under `libexec`. Its private virtual environment must stay alongside the sources.
+- The [Mac workflow](../.github/workflows/macos-release.yml) runs from `master` and generates the Apple silicon cask from [its template](../macos/insync-mac.rb.in) after packaging. See the [release instructions](../docs/packaging.md#prebuilt-apple-silicon-cask).
 
 - Run the [Mac setup and tests](../README.md#native-macos-client-swift) from the repository root. SwiftPM builds an executable. A local `build/Syncplay.app` still relies on the checkout and its virtual environment.
 

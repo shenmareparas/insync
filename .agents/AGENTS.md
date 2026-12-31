@@ -18,7 +18,7 @@ Start with the [Mac client map](PROJECT_CONTEXT.md#native-mac-client) and the [s
 
 - For menus, windows, chat, and preferences, use the UI & Configuration guide.
 - For player ownership or shutdown, also check the Player Integration guide. Test the Swift lifecycle and the Python disconnect handler together.
-- For release work, distinguish the SwiftPM executable, a local development app, and the Qt bundle.
+- For Mac releases, follow the [packaging guide](agents/packaging-and-release-engineer.md). Distinguish the local Swift build, the Homebrew source formula and the downloadable cask. Check the release asset and tap before advertising a download.
 
 ## Routing Guidance
 
