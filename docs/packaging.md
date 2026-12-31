@@ -23,3 +23,9 @@ dotnet publish windows/SyncplayWin/src/SyncplayWin/SyncplayWin.csproj -c Release
   ```
 
 - **Swift development bundle** — After the [Python setup](../README.md#running-from-source), run `bash macos/build-app.sh` from the repository root, then `open build/Syncplay.app`. The script builds for the current architecture, sets the minimum to macOS 26 and signs the app locally. Keep the checkout and its Python environment in place. Rebuild after moving the checkout.
+
+## Homebrew releases
+
+The repository doubles as a [Homebrew tap](../README.md#homebrew). For a new stable build, set the Git revision in `Formula/insync-player.rb` to the full commit SHA already on master and increase the date-based version (YYYY.MM.DD, with an extra numeric component for same-day releases). Commit the formula to master so users can upgrade.
+
+On a Mac with Xcode 27, run the README install commands, then `brew test insync-player`. Launch from outside the checkout and join a room to check that the Swift client starts the Python bridge. Keep the app inside Homebrew's installation directory because the bridge uses a build-time path. To test current master instead of the pinned version on a clean installation, add `--HEAD` to the install command.
