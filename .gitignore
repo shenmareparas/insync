@@ -15,3 +15,5 @@ dist.7z
 !.appveyor.yml
 !.github
 __pycache__
+windows/SyncplayWin/**/bin/
+windows/SyncplayWin/**/obj/
